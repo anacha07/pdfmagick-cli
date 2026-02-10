@@ -1,0 +1,6 @@
+PyPDF2
+pyinstaller
+Pillow
+langchain
+langchain-google-genai
+python-dotenv

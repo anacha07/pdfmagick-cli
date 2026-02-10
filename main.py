@@ -1,0 +1,91 @@
+import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
+
+from library.split import split_pdf
+from library.merge import merge_pdfs
+from library.password_remover import remove_password
+from library.rotate import rotate_pdf
+try:
+    from library.agent import process_command
+except ImportError:
+    process_command = None
+
+def print_menu():
+    print("\n--- Legacy Menu ---")
+    print("1. Split a PDF")
+    print("2. Merge PDFs")
+    print("3. Remove Password")
+    print("4. Rotate PDF")
+    print("5. Exit")
+
+def main():
+    print("Welcome to PDF Magic!")
+    print("I can help you split, merge, rotate, or unlock PDFs.")
+    
+    if not os.environ.get("GOOGLE_API_KEY"):
+        print("Note: GOOGLE_API_KEY not found. Natural language features will be disabled.")
+    
+    # Main interaction loop
+    while True:
+        try:
+            if process_command:
+                print("\nHow can I help you today? (or type 'menu' for options, 'exit' to quit)")
+                user_input = input("> ").strip()
+            else:
+                print_menu()
+                user_input = input("Enter your choice (1-5): ").strip()
+
+            
+            if user_input.lower() in ['exit', 'quit', '5']:
+                print("Goodbye!")
+                break
+                
+            if user_input.lower() == 'menu':
+                print_menu()
+                choice = input("Enter your choice (1-5): ")
+                if choice == '1':
+                    split_pdf()
+                elif choice == '2':
+                    merge_pdfs()
+                elif choice == '3':
+                    remove_password()
+                elif choice == '4':
+                    rotate_pdf()
+                elif choice == '5':
+                    print("Goodbye!")
+                    break
+                else:
+                    print("Invalid choice.")
+                continue
+
+            # Check for legacy numeric input directly
+            if user_input in ['1', '2', '3', '4']:
+                 if user_input == '1':
+                    split_pdf()
+                 elif user_input == '2':
+                    merge_pdfs()
+                 elif user_input == '3':
+                    remove_password()
+                 elif user_input == '4':
+                    rotate_pdf()
+                 continue
+
+            if process_command:
+                print("Thinking...")
+                response = process_command(user_input)
+                print(response)
+            else:
+                print("Invalid choice. Please enter a number between 1 and 5.")
+        except KeyboardInterrupt:
+            print("\nOperation cancelled. Returning to menu.")
+            continue
+        except Exception as e:
+            print(f"\nAn error occurred: {e}")
+            continue
+
+
+if __name__ == "__main__":
+    main()
