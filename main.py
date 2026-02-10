@@ -1,17 +1,20 @@
 import os
+import sys
 from dotenv import load_dotenv
 
-# Load environment variables from .env file
-load_dotenv()
+# Determine app directory (handles PyInstaller bundles)
+if getattr(sys, 'frozen', False):
+    APP_DIR = os.path.dirname(sys.executable)
+else:
+    APP_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# Load environment variables from .env file next to the executable/script
+load_dotenv(os.path.join(APP_DIR, ".env"))
 
 from lib.split import split_pdf
 from lib.merge import merge_pdfs
 from lib.password_remover import remove_password
 from lib.rotate import rotate_pdf
-try:
-    from lib.agent import process_command
-except ImportError:
-    process_command = None
 
 def print_menu():
     print("\n--- Menu ---")
@@ -26,8 +29,28 @@ def main():
     print("I can help you split, merge, rotate, or unlock PDFs.")
     
     if not os.environ.get("GOOGLE_API_KEY"):
-        print("Note: GOOGLE_API_KEY not found. Natural language features will be disabled.")
+        print("\nNo API key found. Enter your Google API key to enable AI features.")
+        try:
+            api_key = input("API Key (or Ctrl+C to skip): ").strip()
+            if api_key:
+                os.environ["GOOGLE_API_KEY"] = api_key
+                # Persist to .env so it's available on next run
+                from dotenv import set_key
+                env_path = os.path.join(APP_DIR, ".env")
+                set_key(env_path, "GOOGLE_API_KEY", api_key)
+                print("API key saved to .env file.")
+        except KeyboardInterrupt:
+            print()  # newline after ^C
+
+    # Try to import agent (fails if no API key)
+    try:
+        from lib.agent import process_command
+    except ImportError:
+        process_command = None
     
+    if not process_command:
+        print("Natural language features disabled. Using menu mode.")
+
     # Main interaction loop
     while True:
         try:

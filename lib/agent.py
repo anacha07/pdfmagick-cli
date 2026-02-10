@@ -1,6 +1,10 @@
 import os
 import warnings
 
+# Fail early if no API key — main.py catches ImportError and disables AI mode
+if not os.environ.get("GOOGLE_API_KEY"):
+    raise ImportError("GOOGLE_API_KEY not set")
+
 # Suppress Pydantic V1 compatibility warning from langchain on newer Python versions
 warnings.filterwarnings("ignore", message=".*Core Pydantic V1 functionality isn't compatible.*")
 
