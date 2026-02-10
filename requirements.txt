@@ -1,6 +1,7 @@
 PyPDF2
 pyinstaller
 Pillow
+docx2pdf
 langchain
 langchain-google-genai
 python-dotenv

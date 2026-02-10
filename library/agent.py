@@ -24,7 +24,7 @@ def tool_split_pdf(input_file: str, output_folder: str = None, range_string: str
 
 def tool_merge_all_files_in_folder(input_folder: str, output_filename: str = "merged.pdf"):
     """
-    Merges ALL PDF and Image files in the specified input_folder into a single PDF.
+    Merges ALL PDF, Image, and Word document (DOCX/DOC) files in the specified input_folder into a single PDF.
     Use this when the user wants to merge everything in a folder.
     """
     if not os.path.isdir(input_folder):
@@ -33,7 +33,7 @@ def tool_merge_all_files_in_folder(input_folder: str, output_filename: str = "me
 
 def tool_merge_specific_files(file_paths: list[str], output_filename: str = "merged.pdf"):
     """
-    Merges specific PDF or Image files into a single PDF.
+    Merges specific PDF, Image, or Word document (DOCX/DOC) files into a single PDF.
     file_paths: A list of full absolute paths to the files to merge (e.g., ['C:/Users/user/Downloads/a.pdf', 'C:/Users/user/Downloads/b.pdf']).
     Use this when the user names specific files they want to merge.
     """
