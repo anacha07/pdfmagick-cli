@@ -1,6 +1,6 @@
-# PDF Magic CLI
+# PDF Magick CLI
 
-PDF Magic is a powerful and versatile command-line interface (CLI) tool designed to simplify PDF manipulation tasks. Whether you need to split documents, merge multiple files into one, rotate pages, or remove password protection, PDF Magic has you covered.
+PDF Magick is an AI-first command-line interface (CLI) tool designed to simplify PDF manipulation tasks using plain English. Whether you need to split documents, merge multiple files into one, rotate pages, or remove password protection, PDF Magick allows you to perform complex operations through simple natural language commands.
 
 ## Features
 
@@ -125,7 +125,7 @@ You can build a standalone executable for easy distribution using PyInstaller.
 
     **Manual Command:**
     ```bash
-    python -m PyInstaller --onefile --name pdfmagic main.py
+    python -m PyInstaller --onefile --name pdfmagick main.py
     ```
 
-3.  The executable (`pdfmagic.exe` on Windows) will be created in the `dist/` folder. You can move this file anywhere and run it without needing Python installed.
+3.  The executable (`pdfmagick.exe` on Windows) will be created in the `dist/` folder. You can move this file anywhere and run it without needing Python installed.

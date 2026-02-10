@@ -25,7 +25,7 @@ def _add_file_to_writer(filepath, pdf_writer):
         try:
             with Image.open(filepath) as img:
                 img = img.convert('RGB')
-                temp_pdf_path = os.path.join(tempfile.gettempdir(), "pdfmagic_temp_img.pdf")
+                temp_pdf_path = os.path.join(tempfile.gettempdir(), "pdfmagick_temp_img.pdf")
                 img.save(temp_pdf_path)
                 with open(temp_pdf_path, 'rb') as f:
                     pdf_reader = PdfReader(f)
@@ -38,7 +38,7 @@ def _add_file_to_writer(filepath, pdf_writer):
             print(f"Skipping {os.path.basename(filepath)}: DOCX support requires the 'docx2pdf' package. Install it with 'pip install docx2pdf'. Also requires Microsoft Word (Windows/macOS) or LibreOffice (Linux).")
             return
         try:
-            temp_pdf_path = os.path.join(tempfile.gettempdir(), "pdfmagic_temp_docx.pdf")
+            temp_pdf_path = os.path.join(tempfile.gettempdir(), "pdfmagick_temp_docx.pdf")
             docx_to_pdf(filepath, temp_pdf_path)
             with open(temp_pdf_path, 'rb') as f:
                 pdf_reader = PdfReader(f)

@@ -22,7 +22,7 @@ def print_menu():
     print("5. Exit")
 
 def main():
-    print("Welcome to PDF Magic!")
+    print("Welcome to PDF Magick!")
     print("I can help you split, merge, rotate, or unlock PDFs.")
     
     if not os.environ.get("GOOGLE_API_KEY"):
