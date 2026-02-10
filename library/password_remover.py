@@ -6,6 +6,9 @@ def remove_password(input_file=None, password=None, output_folder=None, output_f
         print("PDF Password Remover")
         input_file = input("Enter the path to the protected PDF file: ").strip('"')
     
+    if not os.path.isfile(input_file):
+        return f"Error: The file '{input_file}' was not found. Please check the path and try again."
+
     if not password:
         password = input("Enter the password: ")
     

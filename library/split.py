@@ -6,6 +6,9 @@ def split_pdf(input_file=None, output_folder=None, split_mode=None, range_string
         print("PDF Splitter")
         input_file = input("Enter the path to the input PDF file: ").strip('"')
     
+    if not os.path.isfile(input_file):
+        return f"Error: The file '{input_file}' was not found. Please check the path and try again."
+
     if not output_folder:
         output_folder = input("Enter the path to the output folder (default: Downloads): ").strip('"')
 
