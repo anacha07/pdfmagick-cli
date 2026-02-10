@@ -20,17 +20,17 @@ def split_pdf(input_file=None, output_folder=None, split_mode=None, range_string
         os.makedirs(output_folder)
     
     if not split_mode:
-        while True:
-            print("How do you want to split the PDF?")
-            print("1. Split all pages one by one")
-            print("2. Custom splitting (e.g., 1-3, 5, 7-9)")
-            split_choice = input("Enter your choice (1 or 2) (Ctrl+C to cancel): ")
+        if range_string:
+            split_mode = '2'
+        else:
+            print("Enter page ranges (e.g., 1-3, 5) or press Enter to split all pages individually:")
+            user_input = input("(Ctrl+C to cancel): ").strip()
             
-            if split_choice in ['1', '2']:
-                split_mode = split_choice
-                break
+            if user_input:
+                split_mode = '2'
+                range_string = user_input
             else:
-                print("Invalid choice. Please enter 1 or 2.")
+                split_mode = '1'
     
     if split_mode == '1':
         try:
@@ -55,4 +55,16 @@ def split_pdf(input_file=None, output_folder=None, split_mode=None, range_string
                 if validate_page_range(range_string):
                     break
                 print("Invalid page range format. Please use comma-separated numbers or ranges (e.g., 1-3, 5).")
+        
+        # Validate if it came from smart prompt
+        if not validate_page_range(range_string):
+             # If invalid from smart prompt, we could loop or error. 
+             # Given the flow, if they entered garbage in smart prompt, we should probably tell them and ask again.
+             print("Invalid page range format. Please use comma-separated numbers or ranges (e.g., 1-3, 5).")
+             while True:
+                range_string = input("Enter the custom page ranges (e.g., 1-3, 5, 7-9) (Ctrl+C to cancel): ").strip()
+                if validate_page_range(range_string):
+                    break
+                print("Invalid page range format. Please use comma-separated numbers or ranges (e.g., 1-3, 5).")
+
         return f"Splitting pages {range_string} of {input_file} into {output_folder}."

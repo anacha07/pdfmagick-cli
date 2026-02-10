@@ -18,13 +18,15 @@ from lib.rotate import rotate_pdf
 
 def tool_split_pdf(input_file: str, output_folder: str = None, range_string: str = None):
     """
-    Splits a PDF file. 
-    If range_string is provided (e.g., '1-3, 5, 7-9'), splits specific pages.
-    If range_string is NOT provided, splits ALL pages into individual files.
+    Splits a PDF file into individual page files.
+    By default (when range_string is omitted), splits ALL pages into separate files.
+    Only provide range_string if the user explicitly asks for specific pages (e.g., '1-3, 5, 7-9').
     """
     if not os.path.isfile(input_file):
         return f"Error: The file '{input_file}' was not found. Please check the path and try again."
     split_mode = '2' if range_string else '1'
+    if not output_folder:
+        output_folder = os.path.join(os.path.expanduser("~"), "Downloads")
     return split_pdf(input_file=input_file, output_folder=output_folder, split_mode=split_mode, range_string=range_string)
 
 def tool_merge_all_files_in_folder(input_folder: str, output_filename: str = "merged.pdf"):
@@ -34,7 +36,9 @@ def tool_merge_all_files_in_folder(input_folder: str, output_filename: str = "me
     """
     if not os.path.isdir(input_folder):
         return f"Error: The folder '{input_folder}' does not exist. Please check the path and try again."
-    return merge_pdfs(input_folder=input_folder, output_filename=output_filename)
+    # Default output path to Downloads to avoid prompt
+    output_path = os.path.join(os.path.expanduser("~"), "Downloads")
+    return merge_pdfs(input_folder=input_folder, output_path=output_path, output_filename=output_filename)
 
 def tool_merge_specific_files(file_paths: list[str], output_filename: str = "merged.pdf"):
     """
@@ -50,7 +54,11 @@ def tool_remove_password(input_file: str, password: str, output_folder: str = No
     """
     if not os.path.isfile(input_file):
         return f"Error: The file '{input_file}' was not found. Please check the path and try again."
-    return remove_password(input_file=input_file, password=password, output_folder=output_folder)
+    if not output_folder:
+        output_folder = os.path.join(os.path.expanduser("~"), "Downloads")
+    # Default filename to avoid prompt
+    output_filename = f"unlocked_{os.path.basename(input_file)}"
+    return remove_password(input_file=input_file, password=password, output_folder=output_folder, output_filename=output_filename)
 
 def tool_rotate_pdf(input_file: str, degrees: int, output_folder: str = None, page_range_input: str = None):
     """
@@ -60,6 +68,8 @@ def tool_rotate_pdf(input_file: str, degrees: int, output_folder: str = None, pa
     """
     if not os.path.isfile(input_file):
         return f"Error: The file '{input_file}' was not found. Please check the path and try again."
+    if not output_folder:
+        output_folder = os.path.dirname(input_file)
     page_choice = '2' if page_range_input else '1'
     return rotate_pdf(input_file=input_file, output_folder=output_folder, degrees=degrees, page_choice=page_choice, page_range_input=page_range_input)
 
@@ -77,8 +87,11 @@ SYSTEM_PROMPT_TEMPLATE = (
     "Use the available tools to split, merge, rotate, or remove passwords from PDFs based on the user's request. "
     "CRITICAL: You must construct full absolute file paths. "
     "If the user says 'Downloads', assume '{downloads_path}'. "
+    "IMPORTANT: When the user asks to split a PDF without specifying pages, "
+    "split ALL pages into individual files by calling the split tool without a range_string. "
+    "Do NOT ask the user for clarification—just do the split. "
+    "Only ask for a range if the user's request is ambiguous about WHICH file to split, not HOW to split. "
     "If you can't satisfy the request with the tools, explain why."
-
 )
 
 def get_available_model(api_key):

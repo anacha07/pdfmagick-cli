@@ -1,2 +1,2 @@
 @echo off
-python -m PyInstaller --onefile --name pdfmagick main.py
+python -m PyInstaller --onefile --name pdfmagick-cli main.py
