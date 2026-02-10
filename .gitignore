@@ -6,6 +6,3 @@ dist/
 .env
 .venv/
 env/
-tests/
-dummy.pdf
-rotated_*/
