@@ -1,10 +1,11 @@
 import os
 from PyPDF2 import PdfReader, PdfWriter
+from lib.utils import validate_page_range, get_valid_pdf_path
 
 def rotate_pdf(input_file=None, output_folder=None, degrees=None, page_choice=None, page_range_input=None):
     if not input_file:
         print("PDF Rotator")
-        input_file = input("Enter the path to the input PDF file: ").strip('"')
+        input_file = get_valid_pdf_path()
     
     if not os.path.exists(input_file):
         return f"Error: The file {input_file} was not found."
@@ -20,7 +21,7 @@ def rotate_pdf(input_file=None, output_folder=None, degrees=None, page_choice=No
     if not degrees:
         while True:
             try:
-                degrees_in = int(input("Enter rotation degrees (90, 180, 270): "))
+                degrees_in = int(input("Enter rotation degrees (90, 180, 270) (Ctrl+C to cancel): "))
                 if degrees_in in [90, 180, 270]:
                     degrees = degrees_in
                     break
@@ -33,7 +34,7 @@ def rotate_pdf(input_file=None, output_folder=None, degrees=None, page_choice=No
         print("Which pages do you want to rotate?")
         print("1. All pages")
         print("2. Specific pages (e.g. 1, 3-5)")
-        page_choice = input("Enter your choice (1 or 2): ")
+        page_choice = input("Enter your choice (1 or 2) (Ctrl+C to cancel): ")
 
     try:
         reader = PdfReader(input_file)
@@ -43,7 +44,11 @@ def rotate_pdf(input_file=None, output_folder=None, degrees=None, page_choice=No
         
         if page_choice == '2':
             if not page_range_input:
-                page_range_input = input("Enter page ranges (e.g. 1, 3-5): ")
+                while True:
+                    page_range_input = input("Enter page ranges (e.g. 1, 3-5) (Ctrl+C to cancel): ").strip()
+                    if validate_page_range(page_range_input):
+                        break
+                    print("Invalid page range format. Please use comma-separated numbers or ranges (e.g., 1-3, 5).")
             parts = page_range_input.split(',')
             for part in parts:
                 part = part.strip()

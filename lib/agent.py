@@ -1,14 +1,19 @@
 import os
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain.agents import AgentExecutor, create_tool_calling_agent
-from langchain.prompts import ChatPromptTemplate
-from langchain.tools import StructuredTool
-from library.split import split_pdf
-from library.merge import merge_pdfs, merge_specific_files
-from library.password_remover import remove_password
-from library.rotate import rotate_pdf
+import warnings
 
-# Define wrapper functions for tools to match StructuredTool requirements
+# Suppress Pydantic V1 compatibility warning from langchain on newer Python versions
+warnings.filterwarnings("ignore", message=".*Core Pydantic V1 functionality isn't compatible.*")
+
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain.agents import create_agent
+from langchain_core.tools import StructuredTool
+from google import genai
+from lib.split import split_pdf
+from lib.merge import merge_pdfs, merge_specific_files
+from lib.password_remover import remove_password
+from lib.rotate import rotate_pdf
+
+# Define wrapper functions for tools
 # These wrappers map the tool arguments to the library function arguments
 
 def tool_split_pdf(input_file: str, output_folder: str = None, range_string: str = None):
@@ -58,7 +63,7 @@ def tool_rotate_pdf(input_file: str, degrees: int, output_folder: str = None, pa
     page_choice = '2' if page_range_input else '1'
     return rotate_pdf(input_file=input_file, output_folder=output_folder, degrees=degrees, page_choice=page_choice, page_range_input=page_range_input)
 
-# Define Tools
+# Define Tools - use StructuredTool for better schema definition
 tools = [
     StructuredTool.from_function(tool_split_pdf),
     StructuredTool.from_function(tool_merge_all_files_in_folder),
@@ -67,13 +72,61 @@ tools = [
     StructuredTool.from_function(tool_rotate_pdf),
 ]
 
-SYSTEM_PROMPT = (
+SYSTEM_PROMPT_TEMPLATE = (
     "You are a helpful assistant that manages PDF files. "
     "Use the available tools to split, merge, rotate, or remove passwords from PDFs based on the user's request. "
-    "When the user mentions specific file names, construct the full file path using the folder they mention "
-    "(e.g., 'Downloads' means the user's Downloads folder). "
+    "CRITICAL: You must construct full absolute file paths. "
+    "If the user says 'Downloads', assume '{downloads_path}'. "
     "If you can't satisfy the request with the tools, explain why."
+
 )
+
+def get_available_model(api_key):
+    """
+    Finds the best available Gemini model that has usage quota.
+    """
+    try:
+        client = genai.Client(api_key=api_key)
+    except Exception as e:
+        print(f"Error initializing GenAI client: {e}")
+        return "gemini-2.5-flash"
+    
+    # Priority list of models to try
+    priority_models = [
+        "gemini-3.0-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+        "gemini-1.5-flash",
+        "gemini-1.5-pro",
+        "gemini-pro"
+    ]
+    
+    print("Checking model availability...")
+    
+    try:
+        # List models using the new SDK
+        # client.models.list() returns an iterator of Model objects
+        available_models = [m.name.replace("models/", "") for m in client.models.list()]
+        
+        for model_name in priority_models:
+            if model_name in available_models:
+                print(f"Selected model: {model_name}")
+                return model_name
+                
+        # If no priority models match, try to find any gemini model
+        for model_name in available_models:
+            if "gemini" in model_name:
+                 print(f"Selected fallback model: {model_name}")
+                 return model_name
+                
+    except Exception as e:
+        print(f"Error listing models: {e}")
+        
+    # Fallback to a default if everything fails (let langchain handle the error)
+    print("Warning: Could not verify any model. Defaulting to gemini-2.5-flash.")
+    return "gemini-2.5-flash"
+
 
 def process_command(text):
     api_key = os.environ.get("GOOGLE_API_KEY")
@@ -81,20 +134,18 @@ def process_command(text):
         return "Error: GOOGLE_API_KEY environment variable not set."
 
     try:
-        llm = ChatGoogleGenerativeAI(model="gemini-pro", google_api_key=api_key)
-        
-        prompt = ChatPromptTemplate.from_messages([
-            ("system", SYSTEM_PROMPT),
-            ("human", "{input}"),
-            ("placeholder", "{agent_scratchpad}"),
-        ])
+        user_home = os.path.expanduser("~").replace("\\", "/")
+        downloads_path = f"{user_home}/Downloads"
 
-        agent = create_tool_calling_agent(llm, tools, prompt)
-        agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
+        system_prompt = SYSTEM_PROMPT_TEMPLATE.format(downloads_path=downloads_path)
+        model_name = get_available_model(api_key)
+        llm = ChatGoogleGenerativeAI(model=model_name, google_api_key=api_key)
+        agent = create_agent(llm, tools, system_prompt=system_prompt)
 
-        result = agent_executor.invoke({"input": text})
-        return result['output']
+        result = agent.invoke({"messages": [("human", text)]})
 
+        # Extract the final AI message content
+        return result["messages"][-1].content
+    
     except Exception as e:
         return f"AI Error: {e}"
-

@@ -5,3 +5,5 @@ docx2pdf
 langchain
 langchain-google-genai
 python-dotenv
+google-generativeai
+google-genai

@@ -1,16 +1,17 @@
 import os
 from PyPDF2 import PdfReader, PdfWriter
+from lib.utils import get_valid_pdf_path
 
 def remove_password(input_file=None, password=None, output_folder=None, output_filename=None):
     if not input_file:
         print("PDF Password Remover")
-        input_file = input("Enter the path to the protected PDF file: ").strip('"')
+        input_file = get_valid_pdf_path("Enter the path to the protected PDF file: ")
     
     if not os.path.isfile(input_file):
         return f"Error: The file '{input_file}' was not found. Please check the path and try again."
 
     if not password:
-        password = input("Enter the password: ")
+        password = input("Enter the password (Ctrl+C to cancel): ")
     
     if not output_folder:
         output_folder = input("Enter the path to the output folder (default: Downloads): ").strip('"')
@@ -22,7 +23,7 @@ def remove_password(input_file=None, password=None, output_folder=None, output_f
         os.makedirs(output_folder)
 
     if not output_filename:
-        output_filename = input("Enter the name of the output file (default: unlocked.pdf): ") or "unlocked.pdf"
+        output_filename = input("Enter the name of the output file (default: unlocked.pdf) (Ctrl+C to cancel): ") or "unlocked.pdf"
 
     if not output_filename.lower().endswith(".pdf"):
         output_filename += ".pdf"

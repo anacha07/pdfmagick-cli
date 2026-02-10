@@ -2,6 +2,7 @@ import os
 import tempfile
 from PyPDF2 import PdfReader, PdfWriter
 from PIL import Image
+from lib.utils import get_valid_folder_path
 
 try:
     from docx2pdf import convert as docx_to_pdf
@@ -51,7 +52,7 @@ def _add_file_to_writer(filepath, pdf_writer):
 def merge_pdfs(input_folder=None, output_path=None, output_filename=None):
     if not input_folder:
         print("PDF Merger")
-        input_folder = input("Enter the path to the folder containing files to merge: ").strip('"')
+        input_folder = get_valid_folder_path("Enter the path to the folder containing files to merge: ")
     
     if not os.path.isdir(input_folder):
         return f"Error: The folder '{input_folder}' does not exist. Please check the path and try again."
@@ -65,7 +66,7 @@ def merge_pdfs(input_folder=None, output_path=None, output_filename=None):
         os.makedirs(output_path)
 
     if not output_filename:
-        output_filename = input("Enter the name of the output file (default: merged.pdf): ") or "merged.pdf"
+        output_filename = input("Enter the name of the output file (default: merged.pdf) (Ctrl+C to cancel): ") or "merged.pdf"
 
     if not output_filename.lower().endswith(".pdf"):
         output_filename += ".pdf"

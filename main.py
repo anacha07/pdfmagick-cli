@@ -4,17 +4,17 @@ from dotenv import load_dotenv
 # Load environment variables from .env file
 load_dotenv()
 
-from library.split import split_pdf
-from library.merge import merge_pdfs
-from library.password_remover import remove_password
-from library.rotate import rotate_pdf
+from lib.split import split_pdf
+from lib.merge import merge_pdfs
+from lib.password_remover import remove_password
+from lib.rotate import rotate_pdf
 try:
-    from library.agent import process_command
+    from lib.agent import process_command
 except ImportError:
     process_command = None
 
 def print_menu():
-    print("\n--- Legacy Menu ---")
+    print("\n--- Menu ---")
     print("1. Split a PDF")
     print("2. Merge PDFs")
     print("3. Remove Password")
@@ -32,20 +32,27 @@ def main():
     while True:
         try:
             if process_command:
-                print("\nHow can I help you today? (or type 'menu' for options, 'exit' to quit)")
-                user_input = input("> ").strip()
+                print("\nHow can I help you today? (or type 'menu' for options, 'exit' to quit) (Ctrl+C to cancel)")
+                try:
+                    user_input = input("> ").strip()
+                except KeyboardInterrupt:
+                    print("\nGoodbye!")
+                    break
             else:
                 print_menu()
-                user_input = input("Enter your choice (1-5): ").strip()
+                try:
+                    user_input = input("Enter your choice (1-5) (Ctrl+C to cancel): ").strip()
+                except KeyboardInterrupt:
+                    print("\nGoodbye!")
+                    break
 
-            
             if user_input.lower() in ['exit', 'quit', '5']:
                 print("Goodbye!")
                 break
                 
             if user_input.lower() == 'menu':
                 print_menu()
-                choice = input("Enter your choice (1-5): ")
+                choice = input("Enter your choice (1-5) (Ctrl+C to cancel): ")
                 if choice == '1':
                     split_pdf()
                 elif choice == '2':

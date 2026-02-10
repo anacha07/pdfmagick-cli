@@ -1,10 +1,11 @@
 import os
 from PyPDF2 import PdfReader, PdfWriter
+from lib.utils import validate_page_range, get_valid_pdf_path
 
 def split_pdf(input_file=None, output_folder=None, split_mode=None, range_string=None):
     if not input_file:
         print("PDF Splitter")
-        input_file = input("Enter the path to the input PDF file: ").strip('"')
+        input_file = get_valid_pdf_path()
     
     if not os.path.isfile(input_file):
         return f"Error: The file '{input_file}' was not found. Please check the path and try again."
@@ -23,7 +24,7 @@ def split_pdf(input_file=None, output_folder=None, split_mode=None, range_string
             print("How do you want to split the PDF?")
             print("1. Split all pages one by one")
             print("2. Custom splitting (e.g., 1-3, 5, 7-9)")
-            split_choice = input("Enter your choice (1 or 2): ")
+            split_choice = input("Enter your choice (1 or 2) (Ctrl+C to cancel): ")
             
             if split_choice in ['1', '2']:
                 split_mode = split_choice
@@ -49,5 +50,9 @@ def split_pdf(input_file=None, output_folder=None, split_mode=None, range_string
     elif split_mode == '2':
         # Placeholder for custom splitting
         if not range_string:
-            range_string = input("Enter the custom page ranges (e.g., 1-3, 5, 7-9): ")
+            while True:
+                range_string = input("Enter the custom page ranges (e.g., 1-3, 5, 7-9) (Ctrl+C to cancel): ").strip()
+                if validate_page_range(range_string):
+                    break
+                print("Invalid page range format. Please use comma-separated numbers or ranges (e.g., 1-3, 5).")
         return f"Splitting pages {range_string} of {input_file} into {output_folder}."
