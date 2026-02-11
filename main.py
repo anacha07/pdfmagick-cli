@@ -15,6 +15,10 @@ from lib.split import split_pdf
 from lib.merge import merge_pdfs
 from lib.password_remover import remove_password
 from lib.rotate import rotate_pdf
+from lib.reorder import reorder_pdf
+from lib.delete_pages import delete_pages
+from lib.extract import extract_pages
+from lib.insert import insert_pages
 
 def print_menu():
     print("\n--- Menu ---")
@@ -22,11 +26,15 @@ def print_menu():
     print("2. Merge PDFs")
     print("3. Remove Password")
     print("4. Rotate PDF")
-    print("5. Exit")
+    print("5. Reorder Pages")
+    print("6. Delete Pages")
+    print("7. Extract Pages")
+    print("8. Insert Pages")
+    print("9. Exit")
 
 def main():
     print("Welcome to PDF Magick!")
-    print("I can help you split, merge, rotate, or unlock PDFs.")
+    print("I can help you split, merge, rotate, reorder, delete, extract, insert, or unlock PDFs.")
     
     if not os.environ.get("GOOGLE_API_KEY"):
         print("\nNo API key found. Enter your Google API key to enable AI features.")
@@ -64,18 +72,18 @@ def main():
             else:
                 print_menu()
                 try:
-                    user_input = input("Enter your choice (1-5) (Ctrl+C to cancel): ").strip()
+                    user_input = input("Enter your choice (1-9) (Ctrl+C to cancel): ").strip()
                 except KeyboardInterrupt:
                     print("\nGoodbye!")
                     break
 
-            if user_input.lower() in ['exit', 'quit', '5']:
+            if user_input.lower() in ['exit', 'quit', '9']:
                 print("Goodbye!")
                 break
                 
-            if user_input.lower() == 'menu':
+            if user_input.lower() == 'menu' or (not process_command and user_input == ''):
                 print_menu()
-                choice = input("Enter your choice (1-5) (Ctrl+C to cancel): ")
+                choice = input("Enter your choice (1-9) (Ctrl+C to cancel): ")
                 if choice == '1':
                     split_pdf()
                 elif choice == '2':
@@ -85,6 +93,14 @@ def main():
                 elif choice == '4':
                     rotate_pdf()
                 elif choice == '5':
+                    reorder_pdf()
+                elif choice == '6':
+                    delete_pages()
+                elif choice == '7':
+                    extract_pages()
+                elif choice == '8':
+                    insert_pages()
+                elif choice == '9':
                     print("Goodbye!")
                     break
                 else:
@@ -92,7 +108,7 @@ def main():
                 continue
 
             # Check for legacy numeric input directly
-            if user_input in ['1', '2', '3', '4']:
+            if user_input in ['1', '2', '3', '4', '5', '6', '7', '8']:
                  if user_input == '1':
                     split_pdf()
                  elif user_input == '2':
@@ -101,6 +117,14 @@ def main():
                     remove_password()
                  elif user_input == '4':
                     rotate_pdf()
+                 elif user_input == '5':
+                    reorder_pdf()
+                 elif user_input == '6':
+                    delete_pages()
+                 elif user_input == '7':
+                    extract_pages()
+                 elif user_input == '8':
+                    insert_pages()
                  continue
 
             if process_command:
@@ -108,7 +132,7 @@ def main():
                 response = process_command(user_input)
                 print(response)
             else:
-                print("Invalid choice. Please enter a number between 1 and 5.")
+                print("Invalid choice. Please enter a number between 1 and 9.")
         except KeyboardInterrupt:
             print("\nOperation cancelled. Returning to menu.")
             continue

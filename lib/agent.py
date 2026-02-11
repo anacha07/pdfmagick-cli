@@ -12,10 +12,15 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.agents import create_agent
 from langchain_core.tools import StructuredTool
 from google import genai
+from PyPDF2 import PdfReader
 from lib.split import split_pdf
 from lib.merge import merge_pdfs, merge_specific_files
 from lib.password_remover import remove_password
 from lib.rotate import rotate_pdf
+from lib.reorder import reorder_pdf
+from lib.delete_pages import delete_pages
+from lib.extract import extract_pages
+from lib.insert import insert_pages
 
 # Define wrapper functions for tools
 # These wrappers map the tool arguments to the library function arguments
@@ -77,6 +82,89 @@ def tool_rotate_pdf(input_file: str, degrees: int, output_folder: str = None, pa
     page_choice = '2' if page_range_input else '1'
     return rotate_pdf(input_file=input_file, output_folder=output_folder, degrees=degrees, page_choice=page_choice, page_range_input=page_range_input)
 
+def tool_reorder_pdf(input_file: str, page_order: str, output_folder: str = None,
+                     output_filename: str = None, overwrite_input: bool = False):
+    """
+    Rearranges the pages of a PDF file in a new order.
+    Use this when the user wants to reorder, rearrange, or shuffle pages in a PDF.
+    input_file: Full absolute path to the PDF file.
+    page_order: Comma-separated page numbers in the desired new order (e.g., '3, 1, 2').
+    """
+    if not os.path.isfile(input_file):
+        return f"Error: The file '{input_file}' was not found."
+    if not output_folder and not overwrite_input:
+        output_folder = os.path.dirname(input_file)
+    return reorder_pdf(input_file=input_file, output_folder=output_folder,
+                       page_order=page_order, output_filename=output_filename,
+                       overwrite_input=overwrite_input)
+
+def tool_delete_pages(input_file: str, page_range: str, output_folder: str = None,
+                      output_filename: str = None, overwrite_input: bool = False):
+    """
+    Deletes (removes) specified pages from a PDF file.
+    Use this when the user wants to delete, remove, or drop pages from a PDF.
+    input_file: Full absolute path to the PDF file.
+    page_range: Pages to delete, e.g. '1-3, 5' to delete pages 1 through 3 and page 5.
+    """
+    if not os.path.isfile(input_file):
+        return f"Error: The file '{input_file}' was not found."
+    if not output_folder and not overwrite_input:
+        output_folder = os.path.dirname(input_file)
+    return delete_pages(input_file=input_file, output_folder=output_folder,
+                        page_range=page_range, output_filename=output_filename,
+                        overwrite_input=overwrite_input)
+
+def tool_extract_pages(input_file: str, page_range: str, output_folder: str = None,
+                       output_filename: str = None):
+    """
+    Extracts specified pages from a PDF into a new, separate PDF file.
+    Use this when the user wants to extract, pull out, or copy specific pages from a PDF.
+    input_file: Full absolute path to the PDF file.
+    page_range: Pages to extract, e.g. '1-3, 5'.
+    """
+    if not os.path.isfile(input_file):
+        return f"Error: The file '{input_file}' was not found."
+    if not output_folder:
+        output_folder = os.path.dirname(input_file)
+    return extract_pages(input_file=input_file, output_folder=output_folder,
+                         page_range=page_range, output_filename=output_filename)
+
+def tool_insert_pages(target_file: str, source_file: str, insert_after: int = -1,
+                      page_range: str = None, output_folder: str = None,
+                      output_filename: str = None, overwrite_input: bool = False):
+    """
+    Inserts all (or specific) pages from a source PDF into a target PDF.
+    Use this when the user wants to insert, add, append, or combine pages from one PDF into another at a specific position.
+    target_file: Full absolute path to the target PDF (the file pages are inserted INTO).
+    source_file: Full absolute path to the source PDF (the file pages are taken FROM).
+    insert_after: Page number in target after which to insert. 0 = insert at the very beginning. -1 or omit = append at the very end. For example, insert_after=2 inserts after page 2.
+    page_range: Optional. Which pages from the source to insert (e.g., '1-3'). If omitted, ALL source pages are inserted.
+    """
+    if not os.path.isfile(target_file):
+        return f"Error: The target file '{target_file}' was not found."
+    if not os.path.isfile(source_file):
+        return f"Error: The source file '{source_file}' was not found."
+    if not output_folder and not overwrite_input:
+        output_folder = os.path.dirname(target_file)
+    # If insert_after is -1, determine end-of-document
+    if insert_after == -1:
+        try:
+            reader = PdfReader(target_file)
+            insert_after = len(reader.pages)
+        except Exception:
+            insert_after = 0  # fallback
+    # Default to all source pages to avoid interactive prompt
+    if not page_range:
+        try:
+            source_reader = PdfReader(source_file)
+            page_range = f"1-{len(source_reader.pages)}"
+        except Exception:
+            page_range = "1"
+    return insert_pages(target_file=target_file, source_file=source_file,
+                        insert_after=insert_after, output_folder=output_folder,
+                        page_range=page_range, output_filename=output_filename,
+                        overwrite_input=overwrite_input)
+
 # Define Tools - use StructuredTool for better schema definition
 tools = [
     StructuredTool.from_function(tool_split_pdf),
@@ -84,19 +172,35 @@ tools = [
     StructuredTool.from_function(tool_merge_specific_files),
     StructuredTool.from_function(tool_remove_password),
     StructuredTool.from_function(tool_rotate_pdf),
+    StructuredTool.from_function(tool_reorder_pdf),
+    StructuredTool.from_function(tool_delete_pages),
+    StructuredTool.from_function(tool_extract_pages),
+    StructuredTool.from_function(tool_insert_pages),
 ]
 
 SYSTEM_PROMPT_TEMPLATE = (
     "You are a helpful assistant that manages PDF files. "
-    "Use the available tools to split, merge, rotate, or remove passwords from PDFs based on the user's request. "
+    "IMPORTANT: All tool names start with 'tool_'. You MUST use the exact tool names listed below. "
+    "Do NOT invent or shorten tool names. The available tools are: "
+    "1) tool_split_pdf — split a PDF into individual pages or by custom ranges. "
+    "2) tool_merge_all_files_in_folder — merge all files in a folder into one PDF. "
+    "3) tool_merge_specific_files — merge specific named files into one PDF. "
+    "4) tool_remove_password — remove password from an encrypted PDF. "
+    "5) tool_rotate_pdf — rotate pages in a PDF. "
+    "6) tool_reorder_pdf — rearrange pages in a PDF in a new order. "
+    "7) tool_delete_pages — delete specific pages from a PDF. "
+    "8) tool_extract_pages — extract specific pages into a new PDF. "
+    "9) tool_insert_pages — insert pages from one PDF into another at a given position (use insert_after=-1 to append at the end). "
     "CRITICAL: You must construct full absolute file paths. "
     "If the user says 'Downloads', assume '{downloads_path}'. "
     "IMPORTANT: When the user asks to split a PDF without specifying pages, "
     "split ALL pages into individual files by calling the split tool without a range_string. "
     "Do NOT ask the user for clarification—just do the split. "
     "Only ask for a range if the user's request is ambiguous about WHICH file to split, not HOW to split. "
+    "When the user wants to insert or append a PDF into another, use tool_insert_pages. "
     "If you can't satisfy the request with the tools, explain why."
 )
+
 
 def get_available_model(api_key):
     """
