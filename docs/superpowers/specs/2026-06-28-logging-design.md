@@ -23,9 +23,11 @@ Plain text. One event per line, always prefixed with an ISO-style timestamp:
 [2026-06-28 14:32:05] INPUT: "split my report.pdf into pages"
 [2026-06-28 14:32:06] OPERATION: split_pdf → report.pdf
 [2026-06-28 14:32:07] SUCCESS: Split into 5 pages → ~/Downloads/
+[2026-06-28 14:32:08] AI_RESPONSE: Done! I've split report.pdf into 5 individual pages saved to ~/Downloads/.
 [2026-06-28 14:32:10] INPUT: "encrypt missing.pdf"
 [2026-06-28 14:32:11] OPERATION: add_password → missing.pdf
 [2026-06-28 14:32:11] ERROR: File 'missing.pdf' not found
+[2026-06-28 14:32:12] AI_RESPONSE: I couldn't find the file 'missing.pdf'. Please check the path and try again.
 [2026-06-28 14:32:14] CANCELLED: operation cancelled by user
 [2026-06-28 14:32:15] SESSION END
 ```
@@ -37,7 +39,8 @@ Event types:
 | `SESSION START` | CLI launched; includes mode (AI or menu) |
 | `INPUT` | Raw text/number the user entered |
 | `OPERATION` | Operation name and target file, logged inside each lib function |
-| `SUCCESS` | Result string returned by an operation |
+| `SUCCESS` | Result string returned by an operation (menu mode) |
+| `AI_RESPONSE` | Full text response from the AI agent (AI mode only) |
 | `ERROR` | Exception or error message |
 | `CANCELLED` | User pressed Ctrl+C mid-operation |
 | `SESSION END` | CLI exited (written via `atexit`) |
@@ -56,7 +59,8 @@ Owns a module-level `_logger` instance. Exposes:
 
 - Call `init_session()` after the welcome message.
 - Log `INPUT` after each `input()` prompt.
-- Log `SUCCESS` when an operation returns a result string.
+- Log `SUCCESS` when an operation returns a result string (menu mode).
+- Log `AI_RESPONSE` after `process_command()` returns its reply text (AI mode).
 - Log `ERROR` in the `except Exception` handler.
 - Log `CANCELLED` in `KeyboardInterrupt` handlers mid-operation.
 
@@ -79,4 +83,4 @@ Each operation file adds `from lib.logger import log` and one `log("OPERATION", 
 - Log rotation or size limits (files are small; one per session).
 - User-configurable log location.
 - Structured/machine-readable formats (JSON, CSV).
-- Logging internal AI agent reasoning steps (only tool calls are logged).
+- Logging internal AI agent reasoning/thinking steps (only tool calls and final responses are logged).
