@@ -1,10 +1,6 @@
 import os
 import warnings
 
-# Fail early if no API key — main.py catches ImportError and disables AI mode
-if not os.environ.get("GOOGLE_API_KEY"):
-    raise ImportError("GOOGLE_API_KEY not set")
-
 # Suppress Pydantic V1 compatibility warning from langchain on newer Python versions
 warnings.filterwarnings("ignore", message=".*Core Pydantic V1 functionality isn't compatible.*")
 
@@ -21,6 +17,9 @@ from lib.reorder import reorder_pdf
 from lib.delete_pages import delete_pages
 from lib.extract import extract_pages
 from lib.insert import insert_pages
+from lib.convert import convert_images_to_pdf, convert_docx_to_pdf
+from lib.encrypt import add_password
+from lib.compress import compress_pdf
 
 # Define wrapper functions for tools
 # These wrappers map the tool arguments to the library function arguments
@@ -165,6 +164,35 @@ def tool_insert_pages(target_file: str, source_file: str, insert_after: int = -1
                         page_range=page_range, output_filename=output_filename,
                         overwrite_input=overwrite_input)
 
+def tool_convert_images_to_pdf(image_paths: list[str], output_filename: str = "converted.pdf"):
+    """
+    Converts a list of image files (PNG, JPG, JPEG) into a single PDF file.
+    image_paths: List of full absolute paths to the images.
+    """
+    return convert_images_to_pdf(image_paths=image_paths, output_filename=output_filename)
+
+def tool_convert_docx_to_pdf(input_file: str):
+    """
+    Converts a Word document (DOCX) to a PDF file.
+    input_file: Full absolute path to the DOCX file.
+    """
+    return convert_docx_to_pdf(docx_path=input_file)
+
+def tool_add_password(input_file: str, password: str):
+    """
+    Adds a password to a PDF file (encrypts it).
+    input_file: Full absolute path to the PDF.
+    password: The password to set.
+    """
+    return add_password(input_file=input_file, password=password)
+
+def tool_compress_pdf(input_file: str):
+    """
+    Compresses a PDF file to reduce its file size.
+    input_file: Full absolute path to the PDF.
+    """
+    return compress_pdf(input_file=input_file)
+
 # Define Tools - use StructuredTool for better schema definition
 tools = [
     StructuredTool.from_function(tool_split_pdf),
@@ -176,6 +204,10 @@ tools = [
     StructuredTool.from_function(tool_delete_pages),
     StructuredTool.from_function(tool_extract_pages),
     StructuredTool.from_function(tool_insert_pages),
+    StructuredTool.from_function(tool_convert_images_to_pdf),
+    StructuredTool.from_function(tool_convert_docx_to_pdf),
+    StructuredTool.from_function(tool_add_password),
+    StructuredTool.from_function(tool_compress_pdf),
 ]
 
 SYSTEM_PROMPT_TEMPLATE = (
@@ -191,6 +223,10 @@ SYSTEM_PROMPT_TEMPLATE = (
     "7) tool_delete_pages — delete specific pages from a PDF. "
     "8) tool_extract_pages — extract specific pages into a new PDF. "
     "9) tool_insert_pages — insert pages from one PDF into another at a given position (use insert_after=-1 to append at the end). "
+    "10) tool_convert_images_to_pdf — convert a list of images (PNG, JPG) to a single PDF. "
+    "11) tool_convert_docx_to_pdf — convert a Word document (DOCX) to PDF. "
+    "12) tool_add_password — add a password to (encrypt) a PDF. "
+    "13) tool_compress_pdf — compress a PDF to reduce file size. "
     "CRITICAL: You must construct full absolute file paths. "
     "If the user says 'Downloads', assume '{downloads_path}'. "
     "IMPORTANT: When the user asks to split a PDF without specifying pages, "

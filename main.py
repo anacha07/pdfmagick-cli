@@ -19,6 +19,9 @@ from lib.reorder import reorder_pdf
 from lib.delete_pages import delete_pages
 from lib.extract import extract_pages
 from lib.insert import insert_pages
+from lib.convert import convert_images_to_pdf, convert_docx_to_pdf
+from lib.encrypt import add_password
+from lib.compress import compress_pdf
 
 def print_menu():
     print("\n--- Menu ---")
@@ -30,11 +33,16 @@ def print_menu():
     print("6. Delete Pages")
     print("7. Extract Pages")
     print("8. Insert Pages")
-    print("9. Exit")
+    print("8. Insert Pages")
+    print("9. Convert Images to PDF")
+    print("10. Convert Word to PDF")
+    print("11. Add Password")
+    print("12. Compress PDF")
+    print("13. Exit")
 
 def main():
     print("Welcome to PDF Magick!")
-    print("I can help you split, merge, rotate, reorder, delete, extract, insert, or unlock PDFs.")
+    print("I can help you split, merge, rotate, reorder, delete, extract, insert, convert, encrypt, compress, or unlock PDFs.")
     
     if not os.environ.get("GOOGLE_API_KEY"):
         print("\nNo API key found. Enter your Google API key to enable AI features.")
@@ -53,6 +61,9 @@ def main():
     # Try to import agent (fails if no API key)
     try:
         from lib.agent import process_command
+        # If API key is not set, disable process_command
+        if not os.environ.get("GOOGLE_API_KEY"):
+             process_command = None
     except ImportError:
         process_command = None
     
@@ -77,7 +88,7 @@ def main():
                     print("\nGoodbye!")
                     break
 
-            if user_input.lower() in ['exit', 'quit', '9']:
+            if user_input.lower() in ['exit', 'quit', '13']:
                 print("Goodbye!")
                 break
                 
@@ -101,6 +112,20 @@ def main():
                 elif choice == '8':
                     insert_pages()
                 elif choice == '9':
+                    images = input("Enter image paths (separated by comma): ").split(',')
+                    images = [img.strip() for img in images if img.strip()]
+                    print(convert_images_to_pdf(images))
+                elif choice == '10':
+                    docx = input("Enter Word file path: ").strip()
+                    print(convert_docx_to_pdf(docx))
+                elif choice == '11':
+                    pdf = input("Enter PDF file path: ").strip()
+                    pwd = input("Enter Password: ").strip()
+                    print(add_password(pdf, pwd))
+                elif choice == '12':
+                    pdf = input("Enter PDF file path: ").strip()
+                    print(compress_pdf(pdf))
+                elif choice == '13':
                     print("Goodbye!")
                     break
                 else:
@@ -108,7 +133,7 @@ def main():
                 continue
 
             # Check for legacy numeric input directly
-            if user_input in ['1', '2', '3', '4', '5', '6', '7', '8']:
+            if user_input in [str(i) for i in range(1, 13)]:
                  if user_input == '1':
                     split_pdf()
                  elif user_input == '2':
@@ -125,6 +150,20 @@ def main():
                     extract_pages()
                  elif user_input == '8':
                     insert_pages()
+                 elif user_input == '9':
+                    images = input("Enter image paths (separated by comma): ").split(',')
+                    images = [img.strip() for img in images if img.strip()]
+                    print(convert_images_to_pdf(images))
+                 elif user_input == '10':
+                    docx = input("Enter Word file path: ").strip()
+                    print(convert_docx_to_pdf(docx))
+                 elif user_input == '11':
+                    pdf = input("Enter PDF file path: ").strip()
+                    pwd = input("Enter Password: ").strip()
+                    print(add_password(pdf, pwd))
+                 elif user_input == '12':
+                    pdf = input("Enter PDF file path: ").strip()
+                    print(compress_pdf(pdf))
                  continue
 
             if process_command:
