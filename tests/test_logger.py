@@ -83,3 +83,15 @@ def test_init_survives_permission_error(capsys):
     assert "Warning" in captured.out
     # log() calls must be silent no-ops after failed init
     logger_module.log("INPUT", "something")  # must not raise
+
+
+def test_log_with_no_message_omits_colon(tmp_path):
+    with patch("lib.logger.os.path.expanduser", return_value=str(tmp_path)):
+        logger_module.init_session("menu")
+    logger_module.log("SESSION END")
+    logger_module.close()
+    log_file = list((tmp_path / ".pdfmagick").glob("pdfmagick-*.log"))[0]
+    lines = log_file.read_text().splitlines()
+    session_end_line = next(l for l in lines if "SESSION END" in l)
+    assert not session_end_line.endswith(":")
+    assert ": " not in session_end_line.split("] ", 1)[1]
