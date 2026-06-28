@@ -26,10 +26,11 @@ Plain text. One event per line, always prefixed with an ISO-style timestamp:
 [2026-06-28 14:32:08] AI_RESPONSE: Done! I've split report.pdf into 5 individual pages saved to ~/Downloads/.
 [2026-06-28 14:32:10] INPUT: "encrypt missing.pdf"
 [2026-06-28 14:32:11] OPERATION: add_password → missing.pdf
-[2026-06-28 14:32:11] ERROR: File 'missing.pdf' not found
+[2026-06-28 14:32:11] FAILURE: File 'missing.pdf' was not found
 [2026-06-28 14:32:12] AI_RESPONSE: I couldn't find the file 'missing.pdf'. Please check the path and try again.
 [2026-06-28 14:32:14] CANCELLED: operation cancelled by user
-[2026-06-28 14:32:15] SESSION END
+[2026-06-28 14:32:15] ERROR: An unexpected exception occurred: <traceback>
+[2026-06-28 14:32:20] SESSION END
 ```
 
 Event types:
@@ -39,9 +40,10 @@ Event types:
 | `SESSION START` | CLI launched; includes mode (AI or menu) |
 | `INPUT` | Raw text/number the user entered |
 | `OPERATION` | Operation name and target file, logged inside each lib function |
-| `SUCCESS` | Result string returned by an operation (menu mode) |
+| `SUCCESS` | Operation completed successfully (menu mode) |
+| `FAILURE` | Operation returned an error string (e.g. file not found, bad input); logged inside the lib file |
 | `AI_RESPONSE` | Full text response from the AI agent (AI mode only) |
-| `ERROR` | Exception or error message |
+| `ERROR` | Unexpected Python exception caught in `main.py` |
 | `CANCELLED` | User pressed Ctrl+C mid-operation |
 | `SESSION END` | CLI exited (written via `atexit`) |
 
@@ -66,7 +68,11 @@ Owns a module-level `_logger` instance. Exposes:
 
 ### `lib/*.py` changes (12 files)
 
-Each operation file adds `from lib.logger import log` and one `log("OPERATION", f"<function_name> → {input_file}")` call at the point where the operation begins executing (after validation, before file I/O). Files affected:
+Each operation file adds `from lib.logger import log` and:
+- One `log("OPERATION", ...)` call at the point where the operation begins executing (after validation, before file I/O).
+- One `log("FAILURE", ...)` call at each `return f"Error: ..."` site, logging the error message before returning it.
+
+Files affected:
 
 - `split.py`, `merge.py`, `rotate.py`, `reorder.py`, `delete_pages.py`
 - `extract.py`, `insert.py`, `password_remover.py`
