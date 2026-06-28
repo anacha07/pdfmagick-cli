@@ -1,0 +1,82 @@
+# Logging Feature Design
+
+**Date:** 2026-06-28  
+**Status:** Approved
+
+## Overview
+
+Add a per-session plain-text log file to pdfmagick-cli. Every time the CLI runs, a new log file is created capturing a timeline of the session: user inputs, operations performed (with target file), successes, errors, and cancellations.
+
+## Log Storage
+
+- Directory: `~/.pdfmagick/`
+- Created automatically if it does not exist.
+- One file per session, named: `pdfmagick-YYYY-MM-DDTHH-MM-SS.log`
+- Example: `~/.pdfmagick/pdfmagick-2026-06-28T14-32-01.log`
+
+## Log Format
+
+Plain text. One event per line, always prefixed with an ISO-style timestamp:
+
+```
+[2026-06-28 14:32:01] SESSION START (mode: AI)
+[2026-06-28 14:32:05] INPUT: "split my report.pdf into pages"
+[2026-06-28 14:32:06] OPERATION: split_pdf → report.pdf
+[2026-06-28 14:32:07] SUCCESS: Split into 5 pages → ~/Downloads/
+[2026-06-28 14:32:10] INPUT: "encrypt missing.pdf"
+[2026-06-28 14:32:11] OPERATION: add_password → missing.pdf
+[2026-06-28 14:32:11] ERROR: File 'missing.pdf' not found
+[2026-06-28 14:32:14] CANCELLED: operation cancelled by user
+[2026-06-28 14:32:15] SESSION END
+```
+
+Event types:
+
+| Type | Description |
+|---|---|
+| `SESSION START` | CLI launched; includes mode (AI or menu) |
+| `INPUT` | Raw text/number the user entered |
+| `OPERATION` | Operation name and target file, logged inside each lib function |
+| `SUCCESS` | Result string returned by an operation |
+| `ERROR` | Exception or error message |
+| `CANCELLED` | User pressed Ctrl+C mid-operation |
+| `SESSION END` | CLI exited (written via `atexit`) |
+
+## Architecture
+
+### `lib/logger.py` (new file)
+
+Owns a module-level `_logger` instance. Exposes:
+
+- `init_session()` — creates `~/.pdfmagick/`, opens the session log file, writes `SESSION START`, registers `close()` via `atexit`. Called once from `main.py` at startup.
+- `log(event_type, message)` — writes one timestamped line to the open log file. Safe to call from any lib file.
+- `close()` — writes `SESSION END`, flushes, and closes the file. Called automatically by `atexit`; never needs to be called manually.
+
+### `main.py` changes
+
+- Call `init_session()` after the welcome message.
+- Log `INPUT` after each `input()` prompt.
+- Log `SUCCESS` when an operation returns a result string.
+- Log `ERROR` in the `except Exception` handler.
+- Log `CANCELLED` in `KeyboardInterrupt` handlers mid-operation.
+
+### `lib/*.py` changes (12 files)
+
+Each operation file adds `from lib.logger import log` and one `log("OPERATION", f"<function_name> → {input_file}")` call at the point where the operation begins executing (after validation, before file I/O). Files affected:
+
+- `split.py`, `merge.py`, `rotate.py`, `reorder.py`, `delete_pages.py`
+- `extract.py`, `insert.py`, `password_remover.py`
+- `convert.py`, `encrypt.py`, `compress.py`
+- `agent.py` (logs each tool wrapper call)
+
+## Error Handling
+
+- If the log directory or file cannot be created (e.g. permissions), the CLI prints a one-line warning and continues without logging. Logging failure must never crash the tool.
+- `log()` calls outside an active session (before `init_session()` or after `close()`) are silently ignored.
+
+## Out of Scope
+
+- Log rotation or size limits (files are small; one per session).
+- User-configurable log location.
+- Structured/machine-readable formats (JSON, CSV).
+- Logging internal AI agent reasoning steps (only tool calls are logged).
