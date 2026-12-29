@@ -1,4 +1,5 @@
 import os
+import logging
 import pytest
 from unittest.mock import patch
 import lib.logger as logger_module
@@ -95,3 +96,36 @@ def test_log_with_no_message_omits_colon(tmp_path):
     session_end_line = next(l for l in lines if "SESSION END" in l)
     assert not session_end_line.endswith(":")
     assert ": " not in session_end_line.split("] ", 1)[1]
+
+
+@pytest.fixture
+def restore_root_logger():
+    root = logging.getLogger()
+    saved_handlers = root.handlers[:]
+    saved_level = root.level
+    yield
+    root.handlers = saved_handlers
+    root.setLevel(saved_level)
+
+
+def test_configure_library_logging_prefixes_with_top_level_package(capsys, restore_root_logger):
+    logger_module.configure_library_logging()
+    logging.getLogger('PyPDF2.generic._data_structures').warning(
+        "Multiple definitions in dictionary at byte 0xc4 for key /AcroForm"
+    )
+    captured = capsys.readouterr()
+    assert captured.err.strip() == "[PyPDF2] Multiple definitions in dictionary at byte 0xc4 for key /AcroForm"
+
+
+def test_configure_library_logging_applies_to_any_library(capsys, restore_root_logger):
+    logger_module.configure_library_logging()
+    logging.getLogger('PIL.Image').warning("some pillow warning")
+    captured = capsys.readouterr()
+    assert captured.err.strip() == "[PIL] some pillow warning"
+
+
+def test_configure_library_logging_below_threshold_is_silent(capsys, restore_root_logger):
+    logger_module.configure_library_logging()
+    logging.getLogger('SomeLib.module').info("routine info, not interesting")
+    captured = capsys.readouterr()
+    assert captured.err == ""

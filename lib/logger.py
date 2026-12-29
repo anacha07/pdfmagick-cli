@@ -1,9 +1,33 @@
 import os
 import atexit
+import logging
 from datetime import datetime
 
 _log_file = None
 _active = False
+
+
+class _LibraryLogFormatter(logging.Formatter):
+    """Prefixes messages with the emitting library's top-level package name
+    (e.g. '[pypdf] ...'), so warnings raised by dependencies during a PDF
+    operation are clearly distinguishable from the tool's own output and the
+    AI's responses."""
+
+    def format(self, record):
+        library = record.name.split('.')[0]
+        return f"[{library}] {super().format(record)}"
+
+
+def configure_library_logging(level=logging.WARNING):
+    """Routes warnings/errors logged by third-party libraries (pypdf, PIL, etc.)
+    to the console with a library-name prefix. Applies process-wide, so it covers
+    every operation regardless of whether it's triggered from the menu, AI mode,
+    a single file, or a batch run."""
+    handler = logging.StreamHandler()
+    handler.setFormatter(_LibraryLogFormatter("%(message)s"))
+    root = logging.getLogger()
+    root.handlers = [handler]
+    root.setLevel(level)
 
 
 def init_session(mode: str = "menu") -> None:
