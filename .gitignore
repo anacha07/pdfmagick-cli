@@ -21,6 +21,7 @@ dist/
 .env
 .env.*
 !.env.example
+pdfmagick.env
 
 # IDE / Editor
 .vscode/
@@ -36,3 +37,7 @@ Desktop.ini
 
 # Output folder
 out/
+
+# Runtime state/config
+pdfmagick_state.json
+pdfmagick_state.json.tmp

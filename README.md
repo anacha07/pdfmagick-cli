@@ -62,10 +62,13 @@ To use the AI-powered assistant, you must set the `GOOGLE_API_KEY` environment v
         ```bash
         export GOOGLE_API_KEY="your_api_key_here"
         ```
-    -   **Persistent Setup**: Copy `.env.example` to `.env` and add your key:
+    -   **Persistent Setup**: Copy `.env.example` to `pdfmagick.env` (placed next to `main.py` when running from source, or next to `pdfmagick-cli.exe` when running the built executable) and edit it to add your key:
         ```env
         GOOGLE_API_KEY=your_api_key_here
+        # Optional: override automatic model selection
+        # GEMINI_MODEL=gemini-4-helium
         ```
+        *(When running from source with `python main.py`, a `.env` file is also supported as a fallback. The built executable reads and writes only `pdfmagick.env` so it won't collide with other tools sharing the same folder on `PATH`.)*
 
 ## Usage
 
