@@ -1,5 +1,5 @@
 import os
-from PyPDF2 import PdfReader, PdfWriter
+from pypdf import PdfReader, PdfWriter
 from lib.utils import get_valid_pdf_path
 
 def remove_password(input_file=None, password=None, output_folder=None, output_filename=None):

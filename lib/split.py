@@ -1,5 +1,5 @@
 import os
-from PyPDF2 import PdfReader, PdfWriter
+from pypdf import PdfReader, PdfWriter
 from lib.utils import validate_page_range, get_valid_pdf_path
 
 def split_pdf(input_file=None, output_folder=None, split_mode=None, range_string=None):

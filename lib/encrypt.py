@@ -1,5 +1,5 @@
 import os
-from PyPDF2 import PdfReader, PdfWriter
+from pypdf import PdfReader, PdfWriter
 
 def add_password(input_file: str, password: str, output_folder: str = None, output_filename: str = None):
     """

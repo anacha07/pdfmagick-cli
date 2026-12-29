@@ -1,6 +1,6 @@
 import os
 import tempfile
-from PyPDF2 import PdfReader, PdfWriter
+from pypdf import PdfReader, PdfWriter
 from PIL import Image
 from lib.utils import get_valid_folder_path
 
