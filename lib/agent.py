@@ -43,6 +43,8 @@ def tool_split_pdf(input_file: str, output_folder: str = None, range_string: str
     Splits a PDF file into individual page files.
     By default (when range_string is omitted), splits ALL pages into separate files.
     Only provide range_string if the user explicitly asks for specific pages (e.g., '1-3, 5, 7-9').
+    Each comma-separated range becomes its own file; unlisted pages are skipped.
+    To collect pages into ONE file, use tool_extract_pages instead.
     """
     if not os.path.isfile(input_file):
         return f"Error: The file '{input_file}' was not found. Please check the path and try again."
@@ -824,6 +826,25 @@ def get_available_model(api_key):
     return DEFAULT_MODEL
 
 
+def _extract_text_content(content):
+    """Normalizes LangChain message content (str or list of content blocks) into plain text."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for item in content:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict) and item.get("type") == "text":
+                text = item.get("text")
+                if isinstance(text, str):
+                    parts.append(text)
+        return "\n".join(part for part in parts if part)
+    if content is None:
+        return ""
+    return str(content)
+
+
 def process_command(text, history=None):
     api_key = os.environ.get("GOOGLE_API_KEY")
     if not api_key:
@@ -855,8 +876,9 @@ def process_command(text, history=None):
             # (the tool still ran; the model just added no wrap-up text). Walk backwards
             # to the last message with actual content so the tool's result isn't lost.
             for message in reversed(result["messages"]):
-                if message.content:
-                    return message.content
+                text_content = _extract_text_content(message.content)
+                if text_content.strip():
+                    return text_content
             return "The request completed, but no response was generated."
 
         except Exception as e:

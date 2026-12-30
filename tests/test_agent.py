@@ -506,6 +506,38 @@ class TestProcessCommand(unittest.TestCase):
     @patch.dict(os.environ, {'GOOGLE_API_KEY': 'fake-key'})
     @patch('lib.agent.create_agent')
     @patch('lib.agent.ChatGoogleGenerativeAI')
+    @patch('lib.agent.get_available_model', return_value='gemini-4-helium')
+    def test_extracts_text_from_list_content_blocks(self, mock_model, mock_llm, mock_create_agent):
+        mock_agent = mock_create_agent.return_value
+        mock_agent.invoke.return_value = {
+            "messages": [
+                FakeMessage([
+                    {"type": "text", "text": "Which compression level?", "extras": {"signature": "abc123"}}
+                ])
+            ]
+        }
+        result = agent.process_command("compress test.pdf")
+        self.assertIsInstance(result, str)
+        self.assertEqual(result, "Which compression level?")
+
+    @patch.dict(os.environ, {'GOOGLE_API_KEY': 'fake-key'})
+    @patch('lib.agent.create_agent')
+    @patch('lib.agent.ChatGoogleGenerativeAI')
+    @patch('lib.agent.get_available_model', return_value='gemini-4-helium')
+    def test_skips_non_text_list_content_blocks(self, mock_model, mock_llm, mock_create_agent):
+        mock_agent = mock_create_agent.return_value
+        mock_agent.invoke.return_value = {
+            "messages": [
+                FakeMessage("Tool succeeded."),
+                FakeMessage([{"type": "thinking", "thinking": "hmm"}]),
+            ]
+        }
+        result = agent.process_command("do something")
+        self.assertEqual(result, "Tool succeeded.")
+
+    @patch.dict(os.environ, {'GOOGLE_API_KEY': 'fake-key'})
+    @patch('lib.agent.create_agent')
+    @patch('lib.agent.ChatGoogleGenerativeAI')
     @patch('lib.agent.get_available_model', return_value='gemini-2.5-flash')
     def test_returns_final_message_when_non_empty(self, mock_model, mock_llm, mock_create_agent):
         mock_agent = mock_create_agent.return_value

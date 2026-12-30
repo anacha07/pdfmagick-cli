@@ -64,14 +64,12 @@ def _batch_split():
     folder = input("Enter the path to the folder containing PDFs to split (Ctrl+C to cancel): ").strip('"')
     range_input = input("Enter page ranges to split by (e.g. 1-3, 5), or press Enter to split all pages individually (Ctrl+C to cancel): ").strip()
     result = batch_split_pdf(input_folder=folder, range_string=range_input or None)
-    print(result)
     return result
 
 def _batch_remove_password():
     folder = input("Enter the path to the folder containing PDFs to unlock (Ctrl+C to cancel): ").strip('"')
     password = input("Enter the password (Ctrl+C to cancel): ").strip()
     result = batch_remove_password(input_folder=folder, password=password)
-    print(result)
     return result
 
 def _batch_rotate():
@@ -86,82 +84,76 @@ def _batch_rotate():
             print("Invalid input. Please enter a number.")
     range_input = input("Enter page ranges to rotate (e.g. 1, 3-5), or press Enter to rotate all pages (Ctrl+C to cancel): ").strip()
     result = batch_rotate_pdf(input_folder=folder, degrees=degrees, page_range_input=range_input or None)
-    print(result)
     return result
 
 def _batch_convert_docx():
     folder = input("Enter the path to the folder containing Word documents (Ctrl+C to cancel): ").strip('"')
     result = batch_convert_docx_to_pdf(input_folder=folder)
-    print(result)
     return result
 
 def _batch_add_password():
     folder = input("Enter the path to the folder containing PDFs to encrypt (Ctrl+C to cancel): ").strip('"')
     password = input("Enter the password (Ctrl+C to cancel): ").strip()
     result = batch_add_password(input_folder=folder, password=password)
-    print(result)
     return result
 
 def _batch_compress():
     folder = input("Enter the path to the folder containing PDFs to compress (Ctrl+C to cancel): ").strip('"')
     level = prompt_compression_level()
     result = batch_compress_pdf(input_folder=folder, level=level)
-    print(result)
     return result
 
-def _log_result(result):
+def _report(result):
+    """Shows an operation's result and logs it if it succeeded."""
+    print(result)
     if result and not result.startswith(("Error", "An error")):
         _log("SUCCESS", result)
 
 def dispatch_choice(choice):
     """Handles a numeric menu choice. Returns 'exit' if the user chose to quit, None otherwise."""
     if choice == '1':
-        _log_result(_batch_split() if _wants_batch() else split_pdf())
+        _report(_batch_split() if _wants_batch() else split_pdf())
     elif choice == '2':
-        _log_result(merge_pdfs())
+        _report(merge_pdfs())
     elif choice == '3':
-        _log_result(_batch_remove_password() if _wants_batch() else remove_password())
+        _report(_batch_remove_password() if _wants_batch() else remove_password())
     elif choice == '4':
-        _log_result(_batch_rotate() if _wants_batch() else rotate_pdf())
+        _report(_batch_rotate() if _wants_batch() else rotate_pdf())
     elif choice == '5':
-        _log_result(reorder_pdf())
+        _report(reorder_pdf())
     elif choice == '6':
-        _log_result(delete_pages())
+        _report(delete_pages())
     elif choice == '7':
-        _log_result(extract_pages())
+        _report(extract_pages())
     elif choice == '8':
-        _log_result(insert_pages())
+        _report(insert_pages())
     elif choice == '9':
         images = input("Enter image paths (separated by comma): ").split(',')
         images = [img.strip() for img in images if img.strip()]
         result = convert_images_to_pdf(images)
-        print(result)
-        _log_result(result)
+        _report(result)
     elif choice == '10':
         if _wants_batch():
-            _log_result(_batch_convert_docx())
+            _report(_batch_convert_docx())
         else:
             docx = input("Enter Word file path: ").strip()
             result = convert_docx_to_pdf(docx)
-            print(result)
-            _log_result(result)
+            _report(result)
     elif choice == '11':
         if _wants_batch():
-            _log_result(_batch_add_password())
+            _report(_batch_add_password())
         else:
             pdf = input("Enter PDF file path: ").strip()
             pwd = input("Enter Password: ").strip()
             result = add_password(pdf, pwd)
-            print(result)
-            _log_result(result)
+            _report(result)
     elif choice == '12':
         if _wants_batch():
-            _log_result(_batch_compress())
+            _report(_batch_compress())
         else:
             pdf = input("Enter PDF file path: ").strip('"')
             result = compress_pdf(pdf)
-            print(result)
-            _log_result(result)
+            _report(result)
     elif choice == '13':
         return 'exit'
     else:
@@ -220,7 +212,7 @@ def main():
             else:
                 print_menu()
                 try:
-                    user_input = input("Enter your choice (1-9) (Ctrl+C to cancel): ").strip()
+                    user_input = input("Enter your choice (1-13) (Ctrl+C to cancel): ").strip()
                     _log("INPUT", user_input)
                 except KeyboardInterrupt:
                     print("\nGoodbye!")
@@ -232,7 +224,7 @@ def main():
 
             if user_input.lower() == 'menu' or (not process_command and user_input == ''):
                 print_menu()
-                choice = input("Enter your choice (1-9) (Ctrl+C to cancel): ")
+                choice = input("Enter your choice (1-13) (Ctrl+C to cancel): ")
                 _log("INPUT", choice)
                 if dispatch_choice(choice) == 'exit':
                     print("Goodbye!")
@@ -254,7 +246,7 @@ def main():
                     chat_history.append(("ai", response))
                     chat_history = chat_history[-10:]
             else:
-                print("Invalid choice. Please enter a number between 1 and 9.")
+                print("Invalid choice. Please enter a number between 1 and 13.")
         except KeyboardInterrupt:
             print("\nOperation cancelled. Returning to menu.")
             _log("CANCELLED", "operation cancelled by user")
