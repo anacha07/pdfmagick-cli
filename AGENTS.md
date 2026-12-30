@@ -19,7 +19,7 @@ python -m unittest discover tests -v
 build.bat
 ```
 
-`build.bat` also copies the executable (and, if none exists there yet, the env file) to a hardcoded `BUILD_DIR` on the maintainer's machine.
+With `--build-dir <folder>` or the `PDFMAGICK_BUILD_DIR` environment variable, `build.bat` also copies the executable (and, if none exists there yet, the env file) to that folder. This repo is public: never commit machine-specific paths or secrets.
 
 ## Architecture
 
@@ -45,6 +45,7 @@ For a batch version, add it to `lib/batch.py`, wire it up in the same places, an
 
 ## Conventions
 
+- Any change to behavior, options, defaults, commands, configuration or architecture, whether to a new or existing feature, updates `README.md` (user-facing) and `AGENTS.md` (agent-facing) in the same commit. Check both before calling the work done; if neither needs a change, say so.
 - Keep agent tools granular (one action each). Chain them through the system prompt for multi-step tasks.
 - Feature functions return a result string. Failures start with `Error` or `An error`; `run_batch` and `_log_result` rely on that prefix.
 - Feature functions prompt for missing arguments, so agent wrappers must pass every argument needed to avoid a blocking `input()`.

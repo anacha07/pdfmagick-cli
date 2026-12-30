@@ -106,7 +106,10 @@ You can build a standalone executable for easy distribution using PyInstaller.
 
 3.  The executable (`pdfmagick-cli.exe` on Windows) will be created in the `dist/` folder. You can move this file anywhere and run it without needing Python installed.
 
-    `build.bat` also copies the executable to the folder set in its `BUILD_DIR` variable, along with your env file if that folder has none. Change `BUILD_DIR` to suit your machine before running it.
+    `build.bat` can also copy the executable to a folder of your choice (for example, one on your `PATH`), along with your env file if that folder has none. Pass the folder with `--build-dir`, or set the `PDFMAGICK_BUILD_DIR` environment variable to use it on every build:
+    ```cmd
+    build.bat --build-dir "C:\Tools"
+    ```
 
 ### Modes
 

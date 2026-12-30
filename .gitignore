@@ -44,3 +44,7 @@ pdfmagick_state.json.tmp
 
 # Local tooling / agent state
 .superpowers/
+.claude/settings.local.json
+
+# Local test files
+batch_test/
